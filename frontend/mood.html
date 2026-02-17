@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Mood & Photos - SERENOVA</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <div class="card">
+            <h2>How's your heart today?</h2>
+            <label>Mood Level (1-5)</label>
+            <select id="level">
+                <option value="1">1 - Very Bad</option>
+                <option value="2">2 - Bad</option>
+                <option value="3" selected>3 - Neutral</option>
+                <option value="4">4 - Good</option>
+                <option value="5">5 - Very Good</option>
+            </select>
+
+            <label>Reflection (Optional)</label>
+            <textarea id="note" rows="3" placeholder="What's causing this feeling?"></textarea>
+
+            <label>Attach Photo (Optional)</label>
+            <input type="file" id="photo">
+
+            <button onclick="save()">Save Daily Entry</button>
+            <div id="status"></div>
+        </div>
+
+        <div class="card">
+            <h3>Recent History</h3>
+            <div id="history">Loading...</div>
+        </div>
+    </div>
+
+    <script src="shared.js"></script>
+    <script>
+        async function save() {
+            const level = document.getElementById('level').value;
+            const note = document.getElementById('note').value;
+            const photoFile = document.getElementById('photo').files[0];
+
+            // FormData required for file uploads
+            const formData = new FormData();
+            formData.append('mood_level', level);
+            formData.append('note', note);
+            if (photoFile) formData.append('photo', photoFile);
+
+            const res = await fetch(`${API_BASE}/mood/`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${auth.getToken()}` },
+                body: formData
+            });
+
+            if (res.ok) {
+                alert('Saved!');
+                loadHistory();
+            }
+        }
+
+        async function loadHistory() {
+            const res = await auth.request('/mood/');
+            const data = await res.json();
+            const container = document.getElementById('history');
+            container.innerHTML = data.results.map(m => `
+                <div style="border-bottom:1px solid #eee; padding:10px;">
+                    <strong>Mood: ${m.mood_level}/5</strong> - ${new Date(m.created_at).toLocaleDateString()}<br>
+                    <small>${m.note || ''}</small>
+                </div>
+            `).join('') || 'No entries yet';
+        }
+        loadHistory();
+    </script>
+</body>
+
+</html>

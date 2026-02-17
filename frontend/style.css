@@ -1,0 +1,83 @@
+/* Base Styles - UI Design tokens */
+:root {
+    --primary: #4a90e2;
+    --primary-dark: #357abd;
+    --bg: #f8f9fa;
+    --card-bg: #ffffff;
+    --text: #333;
+    --text-light: #666;
+    --error: #e74c3c;
+    --success: #2ecc71;
+    --nav-height: 60px;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    margin: 0;
+    padding-top: var(--nav-height);
+    background-color: var(--bg);
+    color: var(--text);
+}
+
+nav {
+    height: var(--nav-height);
+    background: var(--primary);
+    color: white;
+    position: fixed;
+    top: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    box-sizing: border-box;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    z-index: 100;
+}
+
+nav .brand { font-size: 1.5rem; font-weight: bold; text-decoration: none; color: white; }
+nav .links { display: flex; gap: 1rem; }
+nav a { color: white; text-decoration: none; font-size: 0.9rem; padding: 0.5rem 0.8rem; border-radius: 4px; transition: background 0.2s; }
+nav a:hover { background: rgba(255,255,255,0.1); }
+
+.container {
+    max-width: 1200px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+.card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    padding: 2rem;
+    margin-bottom: 2rem;
+}
+
+h1, h2, h3 { margin-top: 0; }
+
+input, select, textarea {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+button {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.2s;
+}
+
+button:hover { background: var(--primary-dark); }
+
+.status { font-size: 0.9rem; margin: 10px 0; }
+.error { color: var(--error); }
+.success { color: var(--success); }

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Wheel of Emotions - SERENOVA</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <div class="card">
+            <h2>Detailed Emotion Wheel</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <label>Primary Emotion</label>
+                    <select id="primary">
+                        <option>Joy</option>
+                        <option>Trust</option>
+                        <option>Fear</option>
+                        <option>Surprise</option>
+                        <option>Sadness</option>
+                        <option>Disgust</option>
+                        <option>Anger</option>
+                        <option>Anticipation</option>
+                    </select>
+
+                    <label>Intensity (1-10)</label>
+                    <input type="range" id="intensity" min="1" max="10" value="5">
+                </div>
+                <div>
+                    <label>Secondary / Tertiary nuance</label>
+                    <input type="text" id="nuance" placeholder="e.g. Melancholy, Rage, Awe">
+
+                    <label>Trigger</label>
+                    <input type="text" id="trigger" placeholder="What triggered this?">
+                </div>
+            </div>
+            <button onclick="save()" style="margin-top:20px">Record Emotion</button>
+        </div>
+    </div>
+
+    <script src="shared.js"></script>
+    <script>
+        async function save() {
+            const body = {
+                primary_emotion: document.getElementById('primary').value,
+                secondary_emotion: document.getElementById('nuance').value,
+                intensity: document.getElementById('intensity').value,
+                trigger: document.getElementById('trigger').value
+            };
+            const res = await auth.request('/emotion-wheel/', {
+                method: 'POST',
+                body: JSON.stringify(body)
+            });
+            if (res.ok) alert('Logged to wheel!');
+        }
+    </script>
+</body>
+
+</html>
