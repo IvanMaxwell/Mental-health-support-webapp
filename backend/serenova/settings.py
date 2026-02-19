@@ -145,10 +145,18 @@ CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = [
     'http://localhost:5173',
     'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'http://localhost:8000',
+    'http://127.0.0.1:8000',
 ]
 
 # Gemini AI Configuration
 GEMINI_API_KEY = config('GEMINI_API_KEY', default='')
+GEMINI_MODEL_NAME = config('GEMINI_MODEL_NAME', default='gemini-2.0-flash')
+
+# Groq Analytics Configuration
+GROQ_API_KEY = config('GROQ_API_KEY', default='')
+GROQ_MODEL_NAME = config('GROQ_MODEL_NAME', default='llama-3.3-70b-versatile')
 
 # Feature Flags
 FEATURE_FLAG_DYNAMIC_UI = config('FEATURE_FLAG_DYNAMIC_UI', default=False, cast=bool)
@@ -158,9 +166,8 @@ SECURE_BROWSER_XSS_FILTER = True
 X_FRAME_OPTIONS = 'DENY'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
-# Session Configuration (In-memory since no Redis)
-SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
-SESSION_CACHE_ALIAS = 'default'
+# Session Configuration — FIX: Use DB backend; cache-based sessions are lost on server restart
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 
 # Cache Configuration (In-memory since no Redis)
 CACHES = {

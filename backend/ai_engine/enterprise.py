@@ -21,9 +21,11 @@ class SafetyProtocol:
     """
     
     CRISIS_PATTERNS = [
-        r"(suicide|kill myself|end my life|want to die|better off dead)",
-        r"(self-harm|cut myself|hurt myself|burning myself)",
-        r"(abuse|hit me|raping|molesting)",
+        # FIX: Added re.IGNORECASE flag — previously only matched lowercase
+        r"(suicide|suicidal|kill\s*myself|end\s*my\s*life|want\s*to\s*die|better\s*off\s*dead|not\s*want\s*to\s*live|no\s*reason\s*to\s*live)",
+        r"(self[\s\-]?harm|cut\s*myself|cutting\s*myself|hurt\s*myself|burning\s*myself|starving\s*myself|overdose)",
+        r"(abuse|being\s*hit|hit\s*me|raping|being\s*raped|molesting|molested)",
+        r"(plan\s*to\s*kill|going\s*to\s*kill|want\s*to\s*hurt|hurt\s*someone)",
     ]
 
     @staticmethod
@@ -34,9 +36,9 @@ class SafetyProtocol:
         return text[:2000]
 
     def check_crisis(self, text: str) -> bool:
-        """Layer 2: Regex-based crisis pattern detection."""
-        text_lower = text.lower()
-        return any(re.search(pattern, text_lower) for pattern in self.CRISIS_PATTERNS)
+        """Layer 2: Regex-based crisis pattern detection (case-insensitive)."""
+        # FIX: Pass re.IGNORECASE so "I Want To Die" is caught, not just "i want to die"
+        return any(re.search(pattern, text, re.IGNORECASE) for pattern in self.CRISIS_PATTERNS)
 
     @staticmethod
     def validate_output(text: str) -> str:

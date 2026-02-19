@@ -31,14 +31,34 @@ nav {
     justify-content: space-between;
     padding: 0 2rem;
     box-sizing: border-box;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     z-index: 100;
 }
 
-nav .brand { font-size: 1.5rem; font-weight: bold; text-decoration: none; color: white; }
-nav .links { display: flex; gap: 1rem; }
-nav a { color: white; text-decoration: none; font-size: 0.9rem; padding: 0.5rem 0.8rem; border-radius: 4px; transition: background 0.2s; }
-nav a:hover { background: rgba(255,255,255,0.1); }
+nav .brand {
+    font-size: 1.5rem;
+    font-weight: bold;
+    text-decoration: none;
+    color: white;
+}
+
+nav .links {
+    display: flex;
+    gap: 1rem;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    font-size: 0.9rem;
+    padding: 0.5rem 0.8rem;
+    border-radius: 4px;
+    transition: background 0.2s;
+}
+
+nav a:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
 
 .container {
     max-width: 1200px;
@@ -49,14 +69,20 @@ nav a:hover { background: rgba(255,255,255,0.1); }
 .card {
     background: var(--card-bg);
     border-radius: 12px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
     padding: 2rem;
     margin-bottom: 2rem;
 }
 
-h1, h2, h3 { margin-top: 0; }
+h1,
+h2,
+h3 {
+    margin-top: 0;
+}
 
-input, select, textarea {
+input,
+select,
+textarea {
     width: 100%;
     padding: 10px;
     margin: 8px 0;
@@ -76,8 +102,19 @@ button {
     transition: background 0.2s;
 }
 
-button:hover { background: var(--primary-dark); }
+button:hover {
+    background: var(--primary-dark);
+}
 
-.status { font-size: 0.9rem; margin: 10px 0; }
-.error { color: var(--error); }
-.success { color: var(--success); }
+.status {
+    font-size: 0.9rem;
+    margin: 10px 0;
+}
+
+.error {
+    color: var(--error);
+}
+
+.success {
+    color: var(--success);
+}

@@ -5,7 +5,7 @@ django-cors-headers
 django-filter
 django-ratelimit
 celery
-google-generativeai
+google-genai>=1.0.0
 transformers
 torch
 torchaudio

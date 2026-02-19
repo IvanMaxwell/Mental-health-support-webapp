@@ -51,6 +51,13 @@
                 return;
             }
 
+            // FIX: Validate passwords match client-side before hitting the server
+            if (data.password !== data.password_confirm) {
+                status.innerText = "Passwords do not match";
+                status.className = "status error";
+                return;
+            }
+
             try {
                 const res = await fetch(`${API_BASE}/auth/register/`, {
                     method: 'POST',
@@ -60,7 +67,8 @@
                 const result = await res.json();
                 if (result.success) {
                     auth.setToken(result.data.tokens.access);
-                    window.location.href = 'dashboard.html';
+                    auth.setRefreshToken(result.data.tokens.refresh);
+                    window.location.href = 'home.html';
                 } else {
                     // Handle validation errors from Django
                     const errorMsg = result.password ? result.password[0] : (result.email ? result.email[0] : "Registration failed");

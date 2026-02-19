@@ -6,8 +6,12 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from .utils import status_view, home_view
 
 urlpatterns = [
+    # Root
+    path('', home_view, name='home'),
+    
     # Admin
     path('admin/', admin.site.urls),
     
@@ -21,6 +25,7 @@ urlpatterns = [
     path('api/activity/', include('apps.activity.urls')),
     path('api/dashboard/', include('apps.dashboard.urls')),
     path('api/graph/', include('apps.graph.urls')),
+    path('api/status/', status_view, name='api-status'),
 ]
 
 # Serve media files in development

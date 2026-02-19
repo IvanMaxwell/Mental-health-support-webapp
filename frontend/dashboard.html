@@ -42,6 +42,8 @@
             try {
                 // Load latest mood
                 const moodRes = await auth.request('/mood/');
+                // FIX: Check for null (returned when 401 redirects to logout)
+                if (!moodRes) return;
                 const moodData = await moodRes.json();
                 if (moodData.results && moodData.results.length > 0) {
                     const latest = moodData.results[0];
@@ -54,6 +56,8 @@
 
                 // Load activities
                 const activityRes = await auth.request('/activity/');
+                // FIX: Check for null
+                if (!activityRes) return;
                 const activityData = await activityRes.json();
                 const list = document.getElementById('activities-list');
                 if (activityData.results && activityData.results.length > 0) {
@@ -65,7 +69,11 @@
                 } else {
                     list.innerText = "No recent activities.";
                 }
-            } catch (e) { console.error("Error loading dashboard:", e); }
+            } catch (e) {
+                console.error("Error loading dashboard:", e);
+                document.getElementById('mood-val').innerText = 'Error';
+                document.getElementById('mood-hint').innerText = 'Could not load data.';
+            }
         }
 
         loadDashboardData();

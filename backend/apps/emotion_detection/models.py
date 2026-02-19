@@ -28,14 +28,18 @@ class EmotionDetection(models.Model):
     
     # Source data
     source_text = models.TextField(help_text="The text analyzed")
-    source_type = models.CharField(max_length=20, choices=[('chat', 'Chat'), ('journal', 'Journal')], default='chat')
+    source_type = models.CharField(
+        max_length=20, 
+        choices=[('chat', 'Chat'), ('journal', 'Journal'), ('video', 'Video'), ('audio', 'Audio')], 
+        default='chat'
+    )
     
     # Detection results
     detected_emotion = models.CharField(max_length=20, choices=EMOTION_CHOICES)
     confidence_score = models.FloatField(default=0.0)
     
     # AI Engine Info
-    engine_version = models.CharField(max_length=50, default='gemini-2.0-flash-exp')
+    engine_version = models.CharField(max_length=50, default='gemini-2.0-flash')
     
     # Timestamps
     created_at = models.DateTimeField(default=timezone.now)

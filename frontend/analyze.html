@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - SERENOVA</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .analyzer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .video-container {
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+            position: relative;
+            aspect-ratio: 16/9;
+        }
+
+        #video-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .confidence-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .result-overlay {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            padding: 5px 10px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 5px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Multimodal Emotion Analysis</h1>
+        <p>Analyze your emotions through text, voice, or facial expressions.</p>
+
+        <div class="analyzer-grid">
+            <!-- Text Analysis -->
+            <div class="card">
+                <h3>Text Analysis</h3>
+                <textarea id="text-input" rows="4"
+                    placeholder="How are you feeling right now? Write it out..."></textarea>
+                <button onclick="analyzeText()" style="margin-top: 15px;">Analyze Text</button>
+                <div id="text-result" class="result" style="margin-top: 15px; display: none;">
+                    <strong>Detected:</strong> <span id="text-emotion"></span>
+                    <div class="confidence-bar">
+                        <div id="text-conf" class="confidence-fill"></div>
+                    </div>
+                    <small>Accuracy: <span id="text-acc"></span>%</small>
+                </div>
+            </div>
+
+            <!-- Video/Face Analysis -->
+            <div class="card">
+                <h3>Video Analysis</h3>
+                <div class="video-container">
+                    <video id="video-feed" autoplay muted playsinline></video>
+                    <canvas id="video-canvas" style="display: none;"></canvas>
+                    <div id="video-result-overlay" class="result-overlay" style="display: none;">
+                        <span id="video-emotion"></span> (<span id="video-acc"></span>%)
+                    </div>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 15px;">
+                    <div style="display: flex; gap: 10px;">
+                        <button id="start-video" onclick="initVideo()">Start Camera</button>
+                        <button id="capture-video" onclick="analyzeVideo()" disabled>Analyze Frame</button>
+                    </div>
+                    <div style="border-top: 1px solid #eee; padding-top: 10px;">
+                        <p style="font-size: 0.8rem; margin-bottom: 5px;">Or upload file (Image or Video):</p>
+                        <input type="file" id="visual-upload" accept="image/*,video/*" onchange="uploadVisual(this)"
+                            style="font-size: 0.8rem;">
+                    </div>
+                </div>
+                <div id="visual-result" class="result" style="margin-top: 15px; display: none;">
+                    <strong>Detected:</strong> <span id="visual-emotion"></span>
+                    <div class="confidence-bar">
+                        <div id="visual-conf" class="confidence-fill"></div>
+                    </div>
+                    <small>Accuracy: <span id="visual-acc"></span>%</small>
+                </div>
+            </div>
+
+            <!-- Audio Analysis -->
+            <div class="card">
+                <h3>Voice Analysis</h3>
+                <div style="text-align:center; padding: 10px;">
+                    <button id="record-btn" onclick="toggleRecording()"
+                        style="border-radius: 50%; width: 60px; height: 60px; line-height: 1;">🎤</button>
+                    <p id="record-status" style="margin-top: 10px; font-size: 0.8rem;">Click to start recording</p>
+                </div>
+                <div style="border-top: 1px solid #eee; padding-top: 10px;">
+                    <p style="font-size: 0.8rem; margin-bottom: 5px;">Or upload audio file:</p>
+                    <input type="file" id="audio-upload" accept="audio/*" onchange="uploadAudioFile(this)"
+                        style="font-size: 0.8rem;">
+                </div>
+                <div id="audio-result" class="result" style="margin-top: 15px; display: none;">
+                    <strong>Detected:</strong> <span id="audio-emotion"></span>
+                    <div class="confidence-bar">
+                        <div id="audio-conf" class="confidence-fill"></div>
+                    </div>
+                    <small>Accuracy: <span id="audio-acc"></span>%</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analysis History -->
+        <div class="card" style="margin-top: 30px;">
+            <h3>Recent Analysis History</h3>
+            <div id="analysis-history">
+                <p class="placeholder">Loading history...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="shared.js"></script>
+    <script>
+        // 1. Text Analysis
+        async function analyzeText() {
+            const text = document.getElementById('text-input').value;
+            if (!text) return;
+
+            const res = await auth.request('/emotion/analyze/', {
+                method: 'POST',
+                body: JSON.stringify({ text, source_type: 'chat' })
+            });
+
+            if (res && res.ok) {
+                const data = await res.json();
+                showResult('text', data.data);
+                loadHistory();
+            }
+        }
+
+        // 2. Video Analysis
+        let stream = null;
+        async function initVideo() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                document.getElementById('video-feed').srcObject = stream;
+                document.getElementById('start-video').disabled = true;
+                document.getElementById('capture-video').disabled = false;
+            } catch (err) {
+                alert("Could not access camera: " + err);
+            }
+        }
+
+        async function analyzeVideo() {
+            const video = document.getElementById('video-feed');
+            const canvas = document.getElementById('video-canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+
+            const base64Image = canvas.toDataURL('image/jpeg');
+
+            const res = await auth.request('/emotion/analyze/', {
+                method: 'POST',
+                body: JSON.stringify({ image: base64Image, source_type: 'video' })
+            });
+
+            if (res && res.ok) {
+                const data = await res.json();
+                const emotion = data.data.detected_emotion;
+                const acc = Math.round(data.data.confidence_score * 100);
+
+                const overlay = document.getElementById('video-result-overlay');
+                overlay.textContent = `${emotion.toUpperCase()} (${acc}%)`;
+                overlay.style.display = 'block';
+
+                showResult('visual', data.data);
+                loadHistory();
+            }
+        }
+
+        async function uploadVisual(input) {
+            if (!input.files || !input.files[0]) return;
+            const file = input.files[0];
+            const formData = new FormData();
+
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                const b64 = await new Promise(resolve => {
+                    reader.onload = e => resolve(e.target.result);
+                    reader.readAsDataURL(file);
+                });
+                formData.append('image', b64);
+                formData.append('source_type', 'photo');
+            } else {
+                formData.append('video', file);
+                formData.append('source_type', 'video');
+            }
+
+            const res = await fetch(`${API_BASE}/emotion/analyze/`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${auth.getToken()}` },
+                body: formData
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                showResult('visual', data.data);
+                loadHistory();
+            }
+        }
+
+        async function uploadAudioFile(input) {
+            if (!input.files || !input.files[0]) return;
+            const file = input.files[0];
+            const formData = new FormData();
+            formData.append('audio', file);
+            formData.append('source_type', 'audio');
+
+            const res = await fetch(`${API_BASE}/emotion/analyze/`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${auth.getToken()}` },
+                body: formData
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                showResult('audio', data.data);
+                loadHistory();
+            }
+        }
+
+        // 3. Audio Analysis
+        let mediaRecorder;
+        let audioChunks = [];
+        async function toggleRecording() {
+            const btn = document.getElementById('record-btn');
+            const status = document.getElementById('record-status');
+
+            if (!mediaRecorder || mediaRecorder.state === 'inactive') {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    status.textContent = "Analyzing voice...";
+
+                    const formData = new FormData();
+                    formData.append('audio', audioBlob, 'voice.wav');
+                    formData.append('source_type', 'audio');
+
+                    const response = await fetch(`${API_BASE}/emotion/analyze/`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${auth.getToken()}` },
+                        body: formData
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        showResult('audio', data.data);
+                        status.textContent = "Click to record again";
+                        loadHistory();
+                    } else {
+                        status.textContent = "Error analyzing audio.";
+                    }
+                };
+
+                mediaRecorder.start();
+                btn.style.background = '#e74c3c';
+                status.textContent = "Recording... Click again to stop";
+            } else {
+                mediaRecorder.stop();
+                btn.style.background = 'var(--primary)';
+            }
+        }
+
+        function showResult(type, data) {
+            const emotionEl = document.getElementById(`${type}-emotion`);
+            const confEl = document.getElementById(`${type}-conf`);
+            const accEl = document.getElementById(`${type}-acc`);
+            const panel = document.getElementById(`${type}-result`);
+
+            if (data.detected_emotion === 'quota_exceeded') {
+                emotionEl.textContent = "AI IS RESTING (QUOTA HIT)";
+                emotionEl.style.color = "#e74c3c";
+                accEl.textContent = "0";
+                confEl.style.width = '0%';
+                panel.style.display = 'block';
+                return;
+            }
+
+            emotionEl.textContent = data.detected_emotion.toUpperCase();
+            emotionEl.style.color = "var(--primary)";
+            const acc = Math.round(data.confidence_score * 100);
+            accEl.textContent = acc;
+            confEl.style.width = acc + '%';
+            panel.style.display = 'block';
+        }
+
+        async function loadHistory() {
+            const historyContainer = document.getElementById('analysis-history');
+            const res = await auth.request('/emotion/history/');
+            if (!res || !res.ok) return;
+
+            const data = await res.json();
+            const items = data.data || [];
+
+            historyContainer.innerHTML = '';
+            if (items.length === 0) {
+                historyContainer.innerHTML = '<p class="placeholder">No history found.</p>';
+                return;
+            }
+
+            items.slice(0, 10).forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.style.padding = '10px';
+                div.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
+                div.style.display = 'flex';
+                div.style.justifyContent = 'space-between';
+
+                div.innerHTML = `
+                    <div>
+                        <strong style="color: var(--primary)">${item.detected_emotion.toUpperCase()}</strong>
+                        <span style="font-size: 0.8rem; margin-left: 10px; opacity: 0.6;">${item.source_type}</span>
+                    </div>
+                    <div>
+                        <span style="font-weight: 600;">${Math.round(item.confidence_score * 100)}%</span>
+                        <small style="opacity: 0.4; margin-left:10px;">${new Date(item.created_at).toLocaleTimeString()}</small>
+                    </div>
+                `;
+                historyContainer.appendChild(div);
+            });
+        }
+
+        loadHistory();
+    </script>
+</body>
+
+</html>

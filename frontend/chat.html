@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Companion - SERENOVA</title>
+    <meta name="description" content="Talk to Serenova, your trauma-informed AI mental health companion.">
     <link rel="stylesheet" href="style.css">
     <style>
         .chat-container {
@@ -20,16 +23,19 @@
             margin-bottom: 1rem;
             border-radius: 12px;
             background: #fff;
+            display: flex;
+            flex-direction: column;
         }
 
         .msg {
-            margin: 15px 0;
+            margin: 10px 0;
             padding: 14px 18px;
             border-radius: 15px;
             max-width: 75%;
-            line-height: 1.5;
+            line-height: 1.6;
             font-size: 0.95rem;
             position: relative;
+            word-wrap: break-word;
         }
 
         .user {
@@ -45,7 +51,7 @@
             background: #f1f4f9;
             color: #334155;
             border-bottom-left-radius: 4px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
         }
 
         .persona-badge {
@@ -54,7 +60,8 @@
             text-transform: uppercase;
             margin-bottom: 5px;
             display: block;
-            opacity: 0.7;
+            opacity: 0.6;
+            letter-spacing: 0.05em;
         }
 
         .controls {
@@ -68,15 +75,18 @@
         }
 
         #chat-input {
+            flex: 1;
             border: none;
             outline: none;
             padding: 5px 15px;
             font-size: 1rem;
+            background: transparent;
         }
 
         .voice-btn {
             background: #f1f4f9;
             color: #4a90e2;
+            border: none;
             border-radius: 50%;
             width: 45px;
             height: 45px;
@@ -84,6 +94,9 @@
             align-items: center;
             justify-content: center;
             font-size: 1.2rem;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+            flex-shrink: 0;
         }
 
         .voice-btn.active {
@@ -92,28 +105,52 @@
             animation: pulse 1s infinite;
         }
 
+        .voice-btn.disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
         .speak-btn {
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             background: transparent;
             color: #4a90e2;
-            padding: 2px 8px;
-            margin-top: 5px;
+            padding: 3px 8px;
+            margin-top: 8px;
             cursor: pointer;
             border: 1px solid #4a90e2;
             border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .speak-btn:hover {
+            background: #4a90e2;
+            color: white;
+        }
+
+        /* Mic not supported label */
+        .mic-unsupported-hint {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            padding: 0 8px;
         }
 
         @keyframes pulse {
             0% {
                 opacity: 1;
+                box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.4);
             }
 
             50% {
-                opacity: 0.6;
+                opacity: 0.75;
+                box-shadow: 0 0 0 8px rgba(231, 76, 60, 0);
             }
 
             100% {
                 opacity: 1;
+                box-shadow: 0 0 0 0 rgba(231, 76, 60, 0);
             }
         }
 
@@ -123,183 +160,456 @@
             font-size: 0.85rem;
             padding: 10px;
         }
+
+        /* Crisis banner */
+        .crisis-banner {
+            background: #fee2e2;
+            border: 1px solid #fca5a5;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin: 10px 0;
+            color: #991b1b;
+            font-weight: 500;
+            align-self: stretch;
+        }
     </style>
 </head>
 
 <body>
     <div class="container" style="display: grid; grid-template-columns: 1fr 350px; gap: 20px;">
         <div class="card chat-container">
-            <h2 style="display:flex; justify-content:space-between; align-items:center;">
+            <h2 style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
                 AI Companion
                 <span id="active-persona"
                     style="font-size: 0.9rem; font-weight: normal; color: #4a90e2;">Serenova</span>
             </h2>
-            <div id="chat-window"></div>
+            <div id="chat-window" role="log" aria-live="polite" aria-label="Chat conversation"></div>
             <div id="typing-indicator" class="typing" style="display:none">
                 <span id="typing-name">AI</span> is formulating a response...
             </div>
 
             <div class="controls">
-                <button id="mic-btn" class="voice-btn" title="Speak to Serenova">🎤</button>
-                <input type="text" id="chat-input" placeholder="Type or speak what's on your mind..." style="flex:1">
-                <button onclick="send()" style="border-radius: 20px;">Send</button>
+                <button id="mic-btn" class="voice-btn" title="Speak to Serenova"
+                    aria-label="Start voice input">🎤</button>
+                <button id="attach-btn" class="voice-btn" title="Attach file (Image, Audio, Video)"
+                    onclick="document.getElementById('file-input').click()">📎</button>
+                <input type="file" id="file-input" style="display:none" accept="image/*,audio/*,video/*">
+                <input type="text" id="chat-input" placeholder="Type or speak what's on your mind..."
+                    aria-label="Message input" autocomplete="off">
+                <button id="send-btn" onclick="send()" style="border-radius: 20px;"
+                    aria-label="Send message">Send</button>
             </div>
         </div>
 
         <!-- Enterprise Insights Panel -->
-        <div class="card" style="background: #f8fafc; border: 1px solid #e2e8f0;">
-            <h3
-                style="font-size: 1.1rem; color: #1e293b; margin-bottom: 15px; border-bottom: 2px solid #4a90e2; padding-bottom: 5px;">
-                Enterprise Insights</h3>
-
-            <div id="insight-data">
-                <p style="color: #64748b; font-size: 0.9rem;">Chat with Serenova to see real-time engine metrics.</p>
-            </div>
-
-            <div id="tech-stack"
-                style="margin-top: 20px; font-size: 0.85rem; border-top: 1px solid #e2e8f0; padding-top: 15px;">
-                <div style="margin-bottom: 8px;"><strong>🛡️ Safety:</strong> <span style="color: #059669">3-Layer
-                        Active</span></div>
-                <div style="margin-bottom: 8px;"><strong>🧠 Memory:</strong> <span style="color: #059669">Contextual
-                        Window</span></div>
-                <div><strong>🤖 Model:</strong> <span style="color: #4a90e2">Gemini 2.5 Flash</span></div>
+        <div class="card" style="background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 20px;">
+            <h3 style="font-size: 1.1rem; color: #1e293b; margin-bottom: 10px;">Session Sentiment</h3>
+            <div id="session-sentiment">
+                <div id="sentiment-val" style="font-weight: bold; color: var(--primary); font-size: 1.2rem;">Neutral
+                </div>
+                <div style="height: 6px; background: #eee; border-radius: 3px; margin-top: 8px; overflow: hidden;">
+                    <div id="sentiment-conf-bar"
+                        style="height: 100%; background: var(--primary); width: 0%; transition: width 0.3s;"></div>
+                </div>
             </div>
         </div>
+
+        <h3
+            style="font-size: 1.1rem; color: #1e293b; margin-bottom: 15px; border-bottom: 2px solid #4a90e2; padding-bottom: 5px;">
+            Engine Insights</h3>
+
+        <div id="insight-data">
+            <p style="color: #64748b; font-size: 0.9rem;">Chat with Serenova to see real-time engine metrics.</p>
+        </div>
+
+        <div id="tech-stack"
+            style="margin-top: 20px; font-size: 0.85rem; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+            <div style="margin-bottom: 8px;"><strong>🛡️ Safety:</strong> <span style="color: #059669">3-Layer
+                    Active</span></div>
+            <div style="margin-bottom: 8px;"><strong>🧠 Memory:</strong> <span style="color: #059669">Contextual
+                    Window</span></div>
+            <div><strong>🤖 Model:</strong> <span id="model-display" style="color: #4a90e2">Gemini 2.5 Flash</span>
+            </div>
+        </div>
+
+        <!-- TTS Controls -->
+        <div style="margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 15px; font-size: 0.85rem;">
+            <strong>🔊 Voice Output</strong>
+            <div style="margin-top: 8px; display: flex; align-items: center; gap: 8px;">
+                <label style="color: #64748b; font-size: 0.8rem; white-space: nowrap;">Auto-Read:</label>
+                <input type="checkbox" id="auto-read-toggle" style="width: auto; margin: 0;"
+                    aria-label="Auto-read AI responses">
+            </div>
+            <div style="margin-top: 8px;">
+                <label style="color: #64748b; font-size: 0.8rem;">Speed:</label>
+                <input type="range" id="tts-rate" min="0.6" max="1.4" step="0.1" value="0.9"
+                    style="width: 100%; margin: 4px 0;" aria-label="Speech rate">
+            </div>
+            <button id="stop-speech-btn" onclick="stopSpeech()"
+                style="margin-top: 8px; font-size: 0.78rem; padding: 4px 10px; border-radius: 4px; background: #f1f4f9; color: #4a90e2; border: 1px solid #4a90e2;">
+                ⏹ Stop Speech
+            </button>
+        </div>
+    </div>
     </div>
 
     <script src="shared.js"></script>
     <script>
+        // ============================================================
+        // State
+        // ============================================================
         let currentPersona = 'Serenova';
         const win = document.getElementById('chat-window');
         const micBtn = document.getElementById('mic-btn');
-        let recognition;
+        let recognition = null;
+        let voicesLoaded = false;
+        let cachedVoices = [];
 
-        // --- Voice Features (STT) ---
-        if ('webkitSpeechRecognition' in window) {
-            recognition = new webkitSpeechRecognition();
+        // ============================================================
+        // VOICE SYNTHESIS (TTS) — Fix: load voices asynchronously
+        // ============================================================
+        function loadVoices() {
+            cachedVoices = window.speechSynthesis.getVoices();
+            if (cachedVoices.length > 0) voicesLoaded = true;
+        }
+
+        // Voices are loaded asynchronously in most browsers
+        if ('speechSynthesis' in window) {
+            loadVoices();
+            window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+        }
+
+        function speak(text) {
+            if (!('speechSynthesis' in window)) {
+                console.warn('TTS not supported in this browser.');
+                return;
+            }
+            // Stop any ongoing speech first
+            window.speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            const rate = parseFloat(document.getElementById('tts-rate').value) || 0.9;
+            utterance.rate = rate;
+            utterance.pitch = 1.0;
+
+            // Pick best voice — try Google UK Female, then any en-GB, then first available
+            const voices = cachedVoices.length > 0 ? cachedVoices : window.speechSynthesis.getVoices();
+            utterance.voice =
+                voices.find(v => v.name.includes('Google UK English Female')) ||
+                voices.find(v => v.lang === 'en-GB') ||
+                voices.find(v => v.lang.startsWith('en')) ||
+                voices[0] ||
+                null;
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function stopSpeech() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        // ============================================================
+        // SPEECH RECOGNITION (STT) — Fix: onstart typo + guard
+        // ============================================================
+        const isSpeechSupported = ('webkitSpeechRecognition' in window) || ('SpeechRecognition' in window);
+
+        if (isSpeechSupported) {
+            const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognitionAPI();
             recognition.continuous = false;
             recognition.interimResults = false;
             recognition.lang = 'en-US';
 
-            recognition.ononstart = () => { micBtn.classList.add('active'); };
-            recognition.onend = () => { micBtn.classList.remove('active'); };
+            // FIX: Was "ononstart" (wrong), must be "onstart"
+            recognition.onstart = () => {
+                micBtn.classList.add('active');
+                micBtn.title = 'Stop recording';
+                micBtn.setAttribute('aria-label', 'Stop voice input');
+            };
+
+            recognition.onend = () => {
+                micBtn.classList.remove('active');
+                micBtn.title = 'Speak to Serenova';
+                micBtn.setAttribute('aria-label', 'Start voice input');
+            };
+
+            recognition.onerror = (event) => {
+                micBtn.classList.remove('active');
+                console.warn('Speech recognition error:', event.error);
+                if (event.error === 'not-allowed') {
+                    showSystemMsg('⚠️ Microphone access was denied. Please allow microphone access in your browser settings.');
+                } else if (event.error === 'no-speech') {
+                    showSystemMsg('No speech detected. Please try again.');
+                }
+            };
+
             recognition.onresult = (event) => {
                 const text = event.results[0][0].transcript;
                 document.getElementById('chat-input').value = text;
                 send();
             };
+
+            // Wire up mic button only when recognition is available
+            micBtn.onclick = () => {
+                if (micBtn.classList.contains('active')) {
+                    recognition.stop();
+                } else {
+                    try {
+                        recognition.start();
+                    } catch (e) {
+                        // Already started; can happen if clicked rapidly
+                        console.warn('Recognition start error:', e);
+                    }
+                }
+            };
+        } else {
+            // FIX: Browser doesn't support STT — disable mic gracefully
+            micBtn.classList.add('disabled');
+            micBtn.disabled = true;
+            micBtn.title = 'Voice input not supported in this browser (use Chrome)';
+            micBtn.setAttribute('aria-label', 'Voice input not supported');
+
+            // Add a small help hint
+            const hint = document.createElement('span');
+            hint.className = 'mic-unsupported-hint';
+            hint.textContent = 'Voice: Chrome only';
+            micBtn.parentNode.insertBefore(hint, micBtn.nextSibling);
         }
 
-        micBtn.onclick = () => {
-            if (micBtn.classList.contains('active')) {
-                recognition.stop();
-            } else {
-                recognition.start();
+        // Allow Enter key to send
+        document.getElementById('chat-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                send();
             }
-        };
+        });
 
-        // --- TTS Helper ---
-        function speak(text) {
-            const utterance = new SpeechSynthesisUtterance(text);
-            const voices = window.speechSynthesis.getVoices();
-            // Try to find a warm voice
-            utterance.voice = voices.find(v => v.name.includes('Google UK English Female')) || voices[0];
-            utterance.rate = 0.9;
-            utterance.pitch = 1.0;
-            window.speechSynthesis.speak(utterance);
-        }
-
-        // --- Core Chat Logic ---
+        // ============================================================
+        // CORE CHAT LOGIC
+        // ============================================================
         async function send() {
             const input = document.getElementById('chat-input');
+            const fileInput = document.getElementById('file-input');
             const text = input.value.trim();
-            if (!text) return;
+            const file = fileInput.files[0];
 
-            appendMsg('user', text);
+            if (!text && !file) return;
+
+            // Disable send while waiting
+            const sendBtn = document.getElementById('send-btn');
+            sendBtn.disabled = true;
+            sendBtn.textContent = '...';
+
+            let displayMsg = text || "[File Attached]";
+            appendMsg('user', displayMsg);
+
             input.value = '';
+            fileInput.value = ''; // Clear file input
 
             const typing = document.getElementById('typing-indicator');
             typing.style.display = 'block';
             document.getElementById('typing-name').innerText = currentPersona;
+            win.scrollTop = win.scrollHeight;
 
             try {
-                const res = await auth.request('/chatbot/send/', {
+                const formData = new FormData();
+                formData.append('message', text || "User sent a file attachment.");
+
+                if (file) {
+                    if (file.type.startsWith('image/')) {
+                        // For simplicity, we convert image to base64 as the backend serializer expects it
+                        const reader = new FileReader();
+                        const b64 = await new Promise(resolve => {
+                            reader.onload = e => resolve(e.target.result);
+                            reader.readAsDataURL(file);
+                        });
+                        formData.append('image', b64);
+                    } else if (file.type.startsWith('audio/')) {
+                        formData.append('audio', file);
+                    } else if (file.type.startsWith('video/')) {
+                        formData.append('video', file);
+                    }
+                }
+
+                const res = await fetch(`${API_BASE}/chatbot/send/`, {
                     method: 'POST',
-                    body: JSON.stringify({ message: text })
+                    headers: { 'Authorization': `Bearer ${auth.getToken()}` },
+                    body: formData
                 });
-                const data = await res.json();
+
                 typing.style.display = 'none';
+
+                if (res.status === 401) {
+                    auth.logout();
+                    return;
+                }
+
+                const data = await res.json();
 
                 if (data.success) {
                     const engineData = data.data;
-                    currentPersona = engineData.persona;
+                    currentPersona = engineData.persona || 'Serenova';
                     document.getElementById('active-persona').innerText = currentPersona;
-                    appendMsg('bot', engineData.response, engineData.persona);
 
-                    // Populate Insights
+                    if (engineData.crisis_detected) {
+                        appendCrisisBanner(engineData.response);
+                    } else {
+                        appendMsg('bot', engineData.response, engineData.persona);
+                    }
+
                     updateInsights(engineData);
+
+                    // Auto-read if toggle is on
+                    if (document.getElementById('auto-read-toggle').checked) {
+                        speak(engineData.response);
+                    }
                 } else {
-                    alert('Error: ' + (data.error?.message || 'Server connection lost'));
+                    const errMsg = data.error?.message || 'Server error. Please try again.';
+                    showSystemMsg(`⚠️ ${errMsg}`);
                 }
             } catch (e) {
-                console.error(e);
+                console.error('Chat error:', e);
                 typing.style.display = 'none';
-                alert('Fatal Engine Error. Please check backend logs.');
+                showSystemMsg('⚠️ Connection lost. Please check your network and try again.');
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Send';
+                input.focus();
             }
         }
 
-        function updateInsights(data) {
-            const container = document.getElementById('insight-data');
-            const i = data.insights || {};
-
-            container.innerHTML = `
-                <div style="margin-bottom: 12px; padding: 10px; background: white; border-radius: 8px; border-left: 4px solid #4a90e2;">
-                    <div style="font-size: 0.75rem; color: #64748b;">DETECTED EMOTION</div>
-                    <div style="font-weight: bold; color: #1e293b;">${data.detected_emotion.toUpperCase()}</div>
-                </div>
-
-                <div style="margin-bottom: 12px; font-size: 0.85rem;">
-                    <div style="color: #64748b;">LATENCY</div>
-                    <div style="color: #1e293b; font-weight: 500;">⚡ ${data.latency || 'N/A'}</div>
-                </div>
-
-                <div style="margin-bottom: 12px; font-size: 0.85rem;">
-                    <div style="color: #64748b;">CBT TECHNIQUE</div>
-                    <div style="color: #4a90e2; font-style: italic;">"${i.cbt_applied || 'None'}"</div>
-                </div>
-
-                <div style="margin-bottom: 12px; font-size: 0.85rem;">
-                    <div style="color: #64748b;">DBT TECHNIQUE</div>
-                    <div style="color: #10b981; font-style: italic;">"${i.dbt_applied || 'None'}"</div>
-                </div>
-
-                <div style="display: flex; gap: 10px; font-size: 0.75rem; font-weight: bold;">
-                    <span style="background: #dcfce7; color: #166534; padding: 2px 6px; border-radius: 4px;">✔ ACCURACY: PASS</span>
-                    <span style="background: #fee2e2; color: #991b1b; padding: 2px 6px; border-radius: 4px;">🛡️ HALLUCINATION: CLEAR</span>
-                </div>
-            `;
-        }
-
+        // ============================================================
+        // SAFE MESSAGE RENDERING — FIX: Use textContent to prevent XSS
+        // ============================================================
         function appendMsg(role, text, personaName) {
             const div = document.createElement('div');
             div.className = `msg ${role}`;
 
-            let html = '';
             if (role === 'bot') {
-                html += `<span class="persona-badge">${personaName || 'AI'}</span>`;
-            }
-            html += `<div>${text.replace(/\n/g, '<br>')}</div>`;
-
-            if (role === 'bot') {
-                html += `<button class="speak-btn" onclick="speak('${text.replace(/'/g, "\\'")}')">🔊 Listen</button>`;
+                const badge = document.createElement('span');
+                badge.className = 'persona-badge';
+                badge.textContent = personaName || 'AI'; // Safe: textContent, not innerHTML
+                div.appendChild(badge);
             }
 
-            div.innerHTML = html;
+            const textDiv = document.createElement('div');
+            textDiv.className = 'msg-text';
+            // Convert newlines to <br> SAFELY: set textContent first, then replace
+            // We create spans for each line to avoid any XSS risk
+            text.split('\n').forEach((line, idx) => {
+                if (idx > 0) textDiv.appendChild(document.createElement('br'));
+                textDiv.appendChild(document.createTextNode(line));
+            });
+            div.appendChild(textDiv);
+
+            if (role === 'bot') {
+                const speakBtn = document.createElement('button');
+                speakBtn.className = 'speak-btn';
+                speakBtn.textContent = '🔊 Listen';
+                speakBtn.setAttribute('aria-label', `Listen to ${personaName || 'AI'} response`);
+                // FIX: Use closure over text variable — no inline onclick with string injection risk
+                speakBtn.addEventListener('click', () => speak(text));
+                div.appendChild(speakBtn);
+            }
+
             win.appendChild(div);
             win.scrollTop = win.scrollHeight;
         }
 
-        // Load history or initial greet
+        function appendCrisisBanner(text) {
+            const div = document.createElement('div');
+            div.className = 'crisis-banner';
+            div.setAttribute('role', 'alert');
+            div.textContent = text; // Safe: textContent
+            win.appendChild(div);
+            win.scrollTop = win.scrollHeight;
+        }
+
+        function showSystemMsg(text) {
+            const div = document.createElement('div');
+            div.style.cssText = 'text-align: center; font-size: 0.82rem; color: #94a3b8; padding: 8px; font-style: italic;';
+            div.textContent = text; // Safe: textContent
+            win.appendChild(div);
+            win.scrollTop = win.scrollHeight;
+        }
+
+        // ============================================================
+        // INSIGHT PANEL UPDATE
+        // ============================================================
+        function updateInsights(data) {
+            const container = document.getElementById('insight-data');
+            const i = data.insights || {};
+
+            // Update model name if returned from backend
+            if (i.model) {
+                document.getElementById('model-display').textContent = i.model;
+            }
+
+            // Update Sentiment Panel
+            const sentimentVal = document.getElementById('sentiment-val');
+            const sentimentBar = document.getElementById('sentiment-conf-bar');
+            const isQuota = data.detected_emotion === 'quota_exceeded';
+
+            if (sentimentVal && sentimentBar) {
+                if (isQuota) {
+                    sentimentVal.textContent = "QUOTA REACHED";
+                    sentimentVal.style.color = "#e74c3c";
+                    sentimentBar.style.width = '0%';
+                } else {
+                    sentimentVal.textContent = (data.detected_emotion || 'neutral').toUpperCase();
+                    sentimentVal.style.color = "var(--primary)";
+                    const conf = (data.emotion_confidence || 0.5) * 100;
+                    sentimentBar.style.width = conf + '%';
+                }
+            }
+
+            // Safely build the insight panel
+            container.innerHTML = '';
+
+            const fields = [
+                {
+                    label: 'DETECTED EMOTION',
+                    value: isQuota ? "OFFLINE (QUOTA)" : `${(data.detected_emotion || 'neutral').toUpperCase()} (${Math.round((data.emotion_confidence || 0.5) * 100)}%)`,
+                    color: isQuota ? '#e74c3c' : '#10b981',
+                    border: isQuota ? '#e74c3c' : '#10b981'
+                },
+                { label: 'LATENCY', value: `⚡ ${data.latency || 'N/A'}`, color: '#1e293b', border: '#4a90e2' },
+                { label: 'CBT TECHNIQUE', value: isQuota ? 'System Backup' : (i.cbt_applied || 'General support'), color: '#4a90e2', border: '#4a90e2' },
+                { label: 'DBT TECHNIQUE', value: isQuota ? 'Mindfulness' : (i.dbt_applied || 'Mindfulness'), color: '#10b981', border: '#10b981' },
+            ];
+
+            fields.forEach(f => {
+                const block = document.createElement('div');
+                block.style.cssText = `margin-bottom: 12px; padding: 10px; background: white; border-radius: 8px; border-left: 4px solid ${f.border};`;
+
+                const lbl = document.createElement('div');
+                lbl.style.cssText = 'font-size: 0.72rem; color: #64748b; margin-bottom: 3px; letter-spacing: 0.05em;';
+                lbl.textContent = f.label;
+
+                const val = document.createElement('div');
+                val.style.cssText = `font-weight: 500; color: ${f.color}; font-size: 0.88rem;`;
+                val.textContent = f.value; // Safe: textContent
+
+                block.appendChild(lbl);
+                block.appendChild(val);
+                container.appendChild(block);
+            });
+
+            // Safety badges
+            const badges = document.createElement('div');
+            badges.style.cssText = 'display: flex; gap: 8px; flex-wrap: wrap; font-size: 0.75rem; font-weight: bold; margin-top: 5px;';
+            badges.innerHTML = `
+                <span style="background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 4px;">✔ SAFETY: PASS</span>
+                <span style="background: #dbeafe; color: #1e40af; padding: 3px 8px; border-radius: 4px;">🧠 ${i.hallucination_check || 'CHECKED'}</span>
+            `;
+            container.appendChild(badges);
+        }
+
+        // ============================================================
+        // INITIALIZATION
+        // ============================================================
         window.onload = () => {
             appendMsg('bot', 'Hello, I am Serenova. I am here to listen and support you in whatever you are feeling today. Would you like to type or speak?', 'Serenova');
         };

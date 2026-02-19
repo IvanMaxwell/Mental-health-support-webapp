@@ -19,7 +19,13 @@ class EmotionDetectionSerializer(serializers.ModelSerializer):
 
 class EmotionAnalyzeSerializer(serializers.Serializer):
     """
-    Serializer for triggering emotion analysis.
+    Serializer for triggering emotion analysis via text, image (video frame), or audio.
     """
-    text = serializers.CharField()
-    source_type = serializers.ChoiceField(choices=[('chat', 'Chat'), ('journal', 'Journal')], default='chat')
+    text = serializers.CharField(required=False, allow_blank=True)
+    image = serializers.CharField(required=False, help_text="Base64 encoded image frame")
+    audio = serializers.FileField(required=False, help_text="Audio file")
+    video = serializers.FileField(required=False, help_text="Video file")
+    source_type = serializers.ChoiceField(
+        choices=[('chat', 'Chat'), ('journal', 'Journal'), ('video', 'Video'), ('audio', 'Audio'), ('photo', 'Photo')],
+        default='chat'
+    )

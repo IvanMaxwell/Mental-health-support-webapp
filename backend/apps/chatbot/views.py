@@ -35,8 +35,21 @@ class ChatSendView(APIView):
         user_message = serializer.validated_data['message']
         session_id = serializer.validated_data.get('session_id') or uuid.uuid4()
         
-        # 1. Detect emotion first for persona selection
-        detected_emotion = ai_engine.detect_emotion(user_message)
+        # Multimodal Inputs
+        image_b64 = request.data.get('image') # base64
+        audio_file = request.FILES.get('audio')
+        video_file = request.FILES.get('video')
+        
+        audio_bytes = audio_file.read() if audio_file else None
+        video_bytes = video_file.read() if video_file else None
+
+        # 1. Detect emotion first (prioritize multimodal if present)
+        detected_emotion, confidence = ai_engine.detect_emotion(
+            text=user_message,
+            image_base64=image_b64,
+            audio_bytes=audio_bytes,
+            video_bytes=video_bytes
+        )
         
         # 2. Get history
         history = list(
@@ -52,7 +65,10 @@ class ChatSendView(APIView):
             user_message=user_message,
             detected_emotion=detected_emotion,
             session_id=str(session_id),
-            conversation_history=history
+            conversation_history=history,
+            image_base64=image_b64,
+            audio_bytes=audio_bytes,
+            video_bytes=video_bytes
         )
         
         ai_response = engine_result['response']
@@ -80,6 +96,7 @@ class ChatSendView(APIView):
             'data': {
                 'response': ai_response,
                 'detected_emotion': detected_emotion,
+                'emotion_confidence': confidence,
                 'persona': persona_used,
                 'crisis_detected': is_crisis,
                 'insights': engine_result.get('insights', {}),

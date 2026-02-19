@@ -21,5 +21,8 @@ class ChatSendSerializer(serializers.Serializer):
     Send chat message serializer.
     POST /api/chatbot/send/
     """
-    message = serializers.CharField()
+    message = serializers.CharField(required=False, allow_blank=True)
     session_id = serializers.UUIDField(required=False, allow_null=True)
+    image = serializers.CharField(required=False, allow_null=True)
+    audio = serializers.FileField(required=False, allow_null=True)
+    video = serializers.FileField(required=False, allow_null=True)
