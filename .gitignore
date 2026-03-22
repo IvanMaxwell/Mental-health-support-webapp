@@ -1,53 +1,87 @@
-# Python
+# ------------------------------
+# OS / Editor
+# ------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ------------------------------
+# Logs / Temp
+# ------------------------------
+*.log
+*.tmp
+*.temp
+
+# ------------------------------
+# Environment & secrets
+# ------------------------------
+.env
+*.env
+!.env.example
+
+# ------------------------------
+# Python artifacts
+# ------------------------------
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
+*.pyo
+*.pyd
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+pip-wheel-metadata/
 *.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
-
-# Virtual Environment
+env/
 .venv/
 venv/
-ENV/
-env/
 
-# Django
-db.sqlite3
-db.sqlite3-journal
-staticfiles/
-media/
-*.log
+# ------------------------------
+# Node artifacts
+# ------------------------------
+node_modules/
+dist/
+build/
+.eslintcache
+.parcel-cache/
+.vite/
 
-# IDEs
-.vscode/
-.idea/
+# ------------------------------
+# Django / backend artifacts
+# ------------------------------
+mindease_backend/db.sqlite3
+mindease_backend/media/
+mindease_backend/staticfiles/
+mindease_backend/venv/
 
-# Environment Variables
-.env
-.flaskenv
+# ------------------------------
+# Analysis / ML artifacts
+# ------------------------------
+analysis/.git/
+analysis/venv/
+analysis/venv_ml/
+analysis/checkpoints/
+analysis/data/raw/
+analysis/data/processed/
+analysis/*.pt
+analysis/*.pth
+analysis/*.pkl
+analysis/*.safetensors
+analysis/*.onnx
+analysis/dummy.wav
 
-# OS
-.DS_Store
-Thumbs.db
-
-# Project Specific
-frontend/node_modules/
-backend/media/
-backend/staticfiles/
+# ------------------------------
+# Frontend env files
+# ------------------------------
+mindease_frontend/.env
+mindease_frontend/.env.local
