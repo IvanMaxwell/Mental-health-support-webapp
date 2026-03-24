@@ -1,0 +1,35 @@
+# Environments
+venv/
+env/
+.env
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.eslintcache
+
+# Machine Learning / Data
+data/raw/
+data/processed/
+checkpoints/
+*.pt
+*.pkl
+*.safetensors
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
+
+# Temporary Data
+dummy.wav

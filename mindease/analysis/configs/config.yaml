@@ -1,0 +1,39 @@
+# configs/config.yaml
+
+# ── Model ─────────────────────────────────────────────────────
+model:
+  hidden: 128
+  n_classes: 28
+  audio_dim: 88
+  video_dim: 136
+
+# ── Text ──────────────────────────────────────────────────────
+text:
+  max_length: 128
+  model: distilbert-base-uncased
+
+# ── Audio ─────────────────────────────────────────────────────
+audio:
+  max_len: 150        # frames
+  feature_dim: 88     # COVAREP 74 padded to 88
+
+# ── Video ─────────────────────────────────────────────────────
+video:
+  max_frames: 75
+  landmark_dim: 136   # 68 points × 2 (x,y)
+
+# ── Training ──────────────────────────────────────────────────
+epochs: 30
+batch_size: 16        # reduce to 8 on slow CPU
+lr: 0.0002
+patience: 5           # early stopping
+
+# ── Hardware ──────────────────────────────────────────────────
+device: cpu           # change to "cuda" or "mps" if available
+num_workers: 0        # always 0 on Windows
+
+# ── Paths ─────────────────────────────────────────────────────
+paths:
+  goemotion_cache: data/raw/goemotion
+  mosei_processed: data/processed
+  checkpoint: checkpoints/best_model.pt
